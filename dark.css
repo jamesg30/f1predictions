@@ -1,3 +1,5 @@
+
+@import url('/header.css');
 /* =============================================================================
    dark.css — F1 Predictions dark theme
    Colour rules only. Structure lives in shared.css.
@@ -228,3 +230,7 @@ td#spacer-column { background-color:#000 !important; }
 .light.active { background-color:#ff5555; box-shadow:0 0 8px #ff5555; }
 #timer-display, #best-score { color:#ddd; }
 .circle.filled { background-color:#c0c0c0; }
+
+/* ── Translucent header tint (blur amount is --header-blur in header.css) ── */
+header .navbar.navbar-light.bg-light { background-color:rgba(34,34,34,0.65) !important; }
+header .navbar .navbar-nav .nav-link { background-color:transparent !important; }

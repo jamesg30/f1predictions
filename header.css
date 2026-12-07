@@ -1,0 +1,11 @@
+/* =============================================================================
+   header.css — translucent, blurred site header (loaded on every page)
+   Change --header-blur to adjust how strongly content under the header is blurred.
+   The tint colour (light grey / dark grey) is set in light.css and dark.css.
+   ============================================================================= */
+:root { --header-blur: 16px; }
+
+header .navbar.navbar-light.bg-light {
+  -webkit-backdrop-filter: blur(var(--header-blur));
+  backdrop-filter: blur(var(--header-blur));
+}

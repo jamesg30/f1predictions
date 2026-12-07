@@ -29,15 +29,16 @@ function readSeason(rows, idKey, nameKey) {
     return { lastRace, raceNames, entries };
 }
 
-// Group entries into 1st / 2nd / 3rd places by total (ties share a place)
+// Group entries by finishing position. Ties share a position and the next one is skipped
+// (two joint winners -> next group is 3rd). Only positions 1-3 are kept.
 function places(entries) {
-    const sorted = [...entries].sort((a, b) => b.total - a.total);
-    const out = [];
-    sorted.forEach(e => {
-        const last = out[out.length - 1];
-        if (last && last[0].total === e.total) last.push(e); else out.push([e]);
+    const groups = [];
+    [...entries].sort((a, b) => b.total - a.total).forEach(e => {
+        e.rank = entries.filter(x => x.total > e.total).length + 1;
+        const last = groups[groups.length - 1];
+        if (last && last[0].total === e.total) last.push(e); else groups.push([e]);
     });
-    return out.slice(0, 3);
+    return groups.filter(g => g[0].rank <= 3);
 }
 
 export function computeSummary(playerRows, teamRows, players) {
@@ -87,7 +88,7 @@ export function computeSummary(playerRows, teamRows, players) {
     const allScores = rounds.map(r => r.score);
     const stats = {
         races: P.lastRace,
-        titleMargin: playerPlaces[1] ? playerPlaces[0][0].total - playerPlaces[1][0].total : null,
+        titleMargin: playerPlaces[0].length > 1 ? 0 : playerPlaces[1] ? playerPlaces[0][0].total - playerPlaces[1][0].total : null,
         leadChanges,
         avgRound: allScores.length ? Math.round((allScores.reduce((a, b) => a + b, 0) / allScores.length) * 10) / 10 : 0,
     };
@@ -140,26 +141,25 @@ const TROPHY_SVG = `<svg class="eoy-trophy" viewBox="0 0 64 64" xmlns="http://ww
     <rect x="17" y="51" width="30" height="5" rx="1.5"/>
 </svg>`;
 
+const ORDINAL = { 2: '2nd Place', 3: '3rd Place' };
+
 function championshipHTML(title, trophyLabel, pl, fmt, year) {
-    const [first, second, third] = pl;
-    const small = (group, cls, label) => `
-        <div class="eoy-small ${cls}">
-            <div class="eoy-kicker">${label}</div>
-            <div class="eoy-name">${group ? fmt(group) : '—'}</div>
-            <div class="eoy-pts">${group ? group[0].total + ' pts' : ''}</div>
+    const [first, ...rest] = pl;
+    const small = group => `
+        <div class="eoy-small ${group[0].rank === 2 ? 'eoy-silver' : 'eoy-bronze'}">
+            <div class="eoy-kicker">${ORDINAL[group[0].rank]}</div>
+            <div class="eoy-name">${fmt(group)}</div>
+            <div class="eoy-pts">${group[0].total} pts</div>
         </div>`;
     return `
         <h3 class="heading-text-3 mt-4 mb-3">${title}</h3>
         <div class="eoy-banner">
             ${TROPHY_SVG}
-            <div class="eoy-kicker">${year} ${trophyLabel}</div>
+            <div class="eoy-kicker">${year} ${first.length > 1 ? trophyLabel.replace(/Champion$/, 'Champions') : trophyLabel}</div>
             <div class="eoy-name">${fmt(first)}</div>
             <div class="eoy-pts">${first[0].total} pts</div>
         </div>
-        <div class="eoy-small-row">
-            ${small(second, 'eoy-silver', '2nd Place')}
-            ${small(third, 'eoy-bronze', '3rd Place')}
-        </div>`;
+        ${rest.length ? `<div class="eoy-small-row">${rest.map(small).join('')}</div>` : ''}`;
 }
 
 export async function renderEndOfYearSummary(year, el) {
