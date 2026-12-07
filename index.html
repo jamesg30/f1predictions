@@ -27,6 +27,39 @@
         .full-width-image-container { position:relative; width:100%; height:200px; overflow:hidden; user-select:none; }
         .full-width-image { width:100%; height:100%; object-fit:cover; }
         .overlay { position:absolute; top:0; left:0; width:100%; height:100%; background-color:rgba(0,0,0,0.4); }
+
+        /* Hide the page body until we know whether the End of Year Summary is on (prevents a jolt) */
+        main.eoy-pending { visibility:hidden; }
+
+        /* End of Year Summary */
+        .eoy-banner { border-radius:12px; padding:30px 16px 26px; text-align:center; color:#2a2410; background:linear-gradient(160deg,#dcc680 0%,#c4a652 100%); border:1px solid #a88a3c; }
+        .eoy-trophy { width:110px; height:110px; margin:0 auto 6px; display:block; color:#3a2f10; }
+        .eoy-kicker { font-family:'Montserrat',sans-serif; text-transform:uppercase; letter-spacing:0.22em; font-size:0.75rem; font-weight:700; color:#5a4916; }
+        .eoy-name   { font-family:'Montserrat',sans-serif; font-weight:800; font-size:clamp(2rem,8vw,3.3rem); line-height:1.15; word-break:break-word; color:#241d0a; }
+        .eoy-pts    { font-size:1.05rem; font-weight:600; letter-spacing:0.05em; color:#3a2f10; }
+        .eoy-members { font-size:1rem; font-weight:500; color:#3a2f10; }
+        .eoy-small-row { display:flex; gap:12px; margin-top:12px; }
+        .eoy-small  { flex:1; border-radius:10px; padding:14px 10px; text-align:center; }
+        .eoy-small .eoy-name { font-size:clamp(1.1rem,4.5vw,1.6rem); font-weight:700; }
+        .eoy-small .eoy-members { font-size:0.85rem; }
+        .eoy-silver { background:linear-gradient(160deg,#d9dbe0 0%,#b4b8c0 100%); border:1px solid #9a9ea8; color:#23252a; }
+        .eoy-silver .eoy-kicker { color:#4a4d55; }
+        .eoy-silver .eoy-name, .eoy-silver .eoy-pts, .eoy-silver .eoy-members { color:#23252a; }
+        .eoy-bronze { background:linear-gradient(160deg,#d6ae8a 0%,#b8825a 100%); border:1px solid #9a6a45; color:#2a1a0e; }
+        .eoy-bronze .eoy-kicker { color:#5a3a20; }
+        .eoy-bronze .eoy-name, .eoy-bronze .eoy-pts, .eoy-bronze .eoy-members { color:#2a1a0e; }
+        .eoy-stats  { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }
+        .eoy-stat   { border:1px solid rgba(128,128,128,0.4); border-radius:12px; padding:12px; text-align:center; }
+        .eoy-stat-value { font-family:'Montserrat',sans-serif; font-weight:800; font-size:1.9rem; line-height:1.2; }
+        .eoy-stat-label { font-size:0.85rem; opacity:0.75; }
+        .eoy-top-round { display:flex; align-items:center; gap:12px; padding:8px 14px; border:1px solid rgba(128,128,128,0.4); border-radius:10px; margin-bottom:8px; }
+        .eoy-medal  { font-size:1.4rem; min-width:2rem; text-align:center; }
+        .eoy-top-score { font-family:'Montserrat',sans-serif; font-weight:800; font-size:1.5rem; }
+        .eoy-leaders { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; }
+        .eoy-chip   { flex:0 0 auto; border:1px solid rgba(128,128,128,0.4); border-radius:10px; padding:6px 10px; }
+        .eoy-chip-race { font-size:0.75rem; opacity:0.75; margin-bottom:2px; white-space:nowrap; }
+        .eoy-leader { display:flex; align-items:center; white-space:nowrap; }
+        .eoy-leader .small-avatar { flex:0 0 auto; }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -34,6 +67,14 @@
         const supabaseUrl = 'https://mbyhlefxnjjzmiwsvnaa.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ieWhsZWZ4bmpqem1pd3N2bmFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzODQwOTgsImV4cCI6MjA0OTk2MDA5OH0.4gcUcOfhyTspbcDn6gPxBKFSTu3zUbkBdNEhMq9MdnY';
         var supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // Kick off the End of Year Summary check immediately. The page body stays hidden until this
+        // resolves (3s timeout / any error = normal home page), so nothing renders then swaps.
+        window.eoyFlagPromise = Promise.race([
+            supabase.from('form_details').select('end_of_year_summary_enabled').eq('id', 1).single()
+                .then(({ data, error }) => !error && data?.end_of_year_summary_enabled === true),
+            new Promise(resolve => setTimeout(() => resolve(false), 3000)),
+        ]).catch(() => false);
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <script type="module" src="/script.js"></script>
@@ -94,7 +135,11 @@
       <h1 class="heading-text-1">F1 Predictions Form</h1>
     </section>
 
-    <main class="container my-5">
+    <main class="container my-5 eoy-pending">
+        <!-- Replaced by the End of Year Summary when it's switched on in Admin -->
+        <div id="eoy-summary" class="d-none mb-4"></div>
+
+        <div id="regular-hero">
         <div class="container">
           <div class="row">
             <div class="col-sm">
@@ -141,6 +186,7 @@
             </div>
           </div>
         </div>
+        </div><!-- /#regular-hero -->
 
         <div id="main-page-alert-container" style="display:none;"></div>
 
@@ -378,6 +424,25 @@
     buildSeasonPlayerTable, buildSeasonTeamTable,
     renderSeasonPlayerChart, renderSeasonTeamChart
   } from '/script.js';
+  import { renderEndOfYearSummary, redrawEndOfYearChart } from '/eoy.js';
+
+  // ============================================================
+  // === END OF YEAR SUMMARY (swaps in for latest form / next race / track image)
+  // ============================================================
+
+  const eoyEnabled = window.eoyFlagPromise;
+
+  eoyEnabled.then(async enabled => {
+    const main = document.querySelector('main');
+    if (enabled) {
+      document.getElementById('regular-hero').classList.add('d-none');
+      document.getElementById('eoy-summary').classList.remove('d-none');
+      document.getElementById('eoy-summary').innerHTML =
+        '<div class="loading-indicator mb-3 heading-text-3">Loading season wrap-up...<div class="loading-bar"></div></div>';
+    }
+    main.classList.remove('eoy-pending');   // reveal the page now the right layout is in place
+    if (enabled) await renderEndOfYearSummary(await getCurrentYear(), document.getElementById('eoy-summary'));
+  });
 
   // ============================================================
   // === HEADER IMAGE
@@ -514,6 +579,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    if (await eoyEnabled) return;   // hero section is hidden — skip form/race/weather lookups
     const raceDetails = await fetchRaceDetails();
     document.getElementById('latest-form-button').textContent = raceDetails ? `${raceDetails.name} GP Form` : 'Error loading form';
     await updateNextRaceInfo(raceDetails);
@@ -964,6 +1030,7 @@
     const dark = localStorage.getItem('darkMode') === 'true';
     window.chartTheme = { chartTextColor: dark?'#ffffff':'#000000', chartLineColor: dark?'#ffffff':'#000000', chartBackgroundColor: dark?'#222222':'#ffffff', chartGridColor: dark?'#444444':'#cccccc' };
     renderHomeCharts();
+    redrawEndOfYearChart();
   });
 
 </script>

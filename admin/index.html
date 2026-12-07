@@ -276,6 +276,16 @@
                   </div>
                   <div class="row mb-2">
                     <div class="col-md-6">
+                      <label class="form-label">End of Year Summary</label>
+                      <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="end-of-year-summary-enabled">
+                        <label class="form-check-label" for="end-of-year-summary-enabled" id="end-of-year-summary-enabled-label">Loading...</label>
+                      </div>
+                      <div class="form-text">Replaces the latest form / next race / track image on the home page with the season wrap-up.</div>
+                    </div>
+                  </div>
+                  <div class="row mb-2">
+                    <div class="col-md-6">
                       <label class="form-label">Main Page Alert Text</label>
                       <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="main-page-alert-enabled">
@@ -2421,7 +2431,7 @@ Changes:
                 `race_number, form_enabled, results_display_race_number, results_display_type,
                  current_year, form_status_text, form_status_text_enabled, form_alert_text,
                  form_alert_text_enabled, background_image, main_page_alert_text,
-                 main_page_alert_enabled, main_page_alert_type`
+                 main_page_alert_enabled, main_page_alert_type, end_of_year_summary_enabled`
             ).eq('id', 1).single();
             if (error) { console.error(error); return; }
 
@@ -2439,6 +2449,8 @@ Changes:
 
             document.getElementById('main-page-alert-enabled').checked = data.main_page_alert_enabled;
             document.getElementById('main-page-alert-enabled-label').textContent = data.main_page_alert_enabled ? 'Enabled' : 'Disabled';
+            document.getElementById('end-of-year-summary-enabled').checked = !!data.end_of_year_summary_enabled;
+            document.getElementById('end-of-year-summary-enabled-label').textContent = data.end_of_year_summary_enabled ? 'Enabled' : 'Disabled';
             document.getElementById('main-page-alert-text-input').value = data.main_page_alert_text;
             document.getElementById('main-page-alert-type-select').value = data.main_page_alert_type;
             if (data.background_image) document.getElementById('background-image-select').value = data.background_image;
@@ -2506,6 +2518,12 @@ Changes:
                 document.getElementById('main-page-alert-enabled').checked ? 'Enabled' : 'Disabled';
         });
 
+        document.getElementById('end-of-year-summary-enabled').addEventListener('change', () => {
+            saveChangesButton.disabled = false;
+            document.getElementById('end-of-year-summary-enabled-label').textContent =
+                document.getElementById('end-of-year-summary-enabled').checked ? 'Enabled' : 'Disabled';
+        });
+
         document.getElementById('dashboard-form').addEventListener('submit', async event => {
             event.preventDefault();
             const { error } = await supabase.from('form_details').update({
@@ -2521,6 +2539,7 @@ Changes:
                 main_page_alert_enabled:      document.getElementById('main-page-alert-enabled').checked,
                 main_page_alert_text:         document.getElementById('main-page-alert-text-input').value,
                 main_page_alert_type:         document.getElementById('main-page-alert-type-select').value,
+                end_of_year_summary_enabled:  document.getElementById('end-of-year-summary-enabled').checked,
                 background_image:             document.getElementById('background-image-select').value
             }).eq('id', 1);
 
